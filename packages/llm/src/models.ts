@@ -597,6 +597,25 @@ export const MODEL_METADATA: Record<string, ModelMetadata> = {
     supportsImages: true,
     pricing: ZERO_PRICING,
   },
+  "lmstudio/qwen/qwen3.5-9b": {
+    contextWindow: 32_768,
+    maxOutputTokens: 8_192,
+    supportsImages: true,
+    pricing: ZERO_PRICING,
+    // LM Studio exposes Qwen's binary thinking toggle through reasoning_effort.
+    variants: {
+      think: {
+        id: "think",
+        label: "thinking: enabled",
+        providerOptions: { reasoning_effort: "medium" },
+      },
+      nothink: {
+        id: "nothink",
+        label: "thinking: disabled",
+        providerOptions: { reasoning_effort: "none" },
+      },
+    },
+  },
   // Multiverse Computing's flagship reasoning model. Reasoning is always on;
   // effort is selected via the `reasoning_effort` parameter (high | max).
   // Context window per Multiverse's launch materials (1M tokens); the API
