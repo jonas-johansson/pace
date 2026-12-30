@@ -5,11 +5,36 @@ type FormatErrorOptions = {
   includeOrigin?: boolean;
 };
 
+// Explain errors that usually mean the machine is offline, or return null for
+// anything else. Looks through the `cause` chain because fetch hides the real
+// failure behind a generic "fetch failed".
+export function describeConnectionError(error: unknown): string | null {
+  const seen = new Set<unknown>();
+  let current: unknown = error;
+  while (current instanceof Error && !seen.has(current)) {
+    seen.add(current);
+    const { code, hostname } = current as NodeJS.ErrnoException & { hostname?: string };
+    const host = hostname || "the server";
+    switch (code) {
+      case "EAI_AGAIN":
+      case "ENOTFOUND":
+        return `Could not look up ${host}. You appear to be offline, or DNS is not working. Check your internet connection and try again.`;
+      case "ENETUNREACH":
+      case "ENETDOWN":
+      case "EHOSTUNREACH":
+        return `Could not reach ${host}. You appear to be offline, or the network is blocking the connection. Check your internet connection and try again.`;
+    }
+    current = current.cause;
+  }
+  return null;
+}
+
 // Collapse an error and its `cause` chain into one clear message, e.g.
 // "TypeError: fetch failed — ConnectTimeoutError: Connect Timeout Error
 // (attempted addresses: ..., timeout: 10000ms) — AggregateError [ETIMEDOUT]".
 // Stacks are dropped: they point at internal wiring (undici, SDK wrappers)
-// and rarely help the user.
+// and rarely help the user. Connection failures lead with a plain explanation,
+// keeping the technical details below it.
 export function formatError(
   error: unknown,
   options: FormatErrorOptions = {}
@@ -35,7 +60,9 @@ export function formatError(
     const part = String(current).trim();
     if (part && !parts.includes(part)) parts.push(part);
   }
-  const text = parts.join(" — ") || "Unknown error";
+  const details = parts.join(" — ") || "Unknown error";
+  const explanation = describeConnectionError(error);
+  const text = explanation ? `${explanation}\n\n${details}` : details;
   if (!options.includeOrigin) return text;
   const origin = error.stack
     ?.split("\n")

@@ -10,6 +10,7 @@
  * such as `flow`.
  */
 
+import { describeConnectionError } from "./errors";
 import { readFile } from "fs/promises";
 import { createInterface } from "readline";
 import type { Readable, Writable } from "stream";
@@ -832,7 +833,8 @@ export async function runHeadless(argv: string[], io: HeadlessIo = {}): Promise<
       if (isAbortError(error)) {
         return 130;
       }
-      stderr.write(`pace run: ${error instanceof Error ? error.message : String(error)}\n`);
+      const message = describeConnectionError(error) ?? (error instanceof Error ? error.message : String(error));
+      stderr.write(`pace run: ${message}\n`);
       return 1;
     }
   })();

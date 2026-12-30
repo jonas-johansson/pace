@@ -56,6 +56,28 @@ test("includes non-Error causes", () => {
   assert.equal(formatError(error), "Error: request failed — ECONNRESET");
 });
 
+// ── connection errors ────────────────────────────────────────────────────────
+
+test("explains DNS failures as a likely offline machine", () => {
+  const error = new TypeError("fetch failed");
+  error.cause = Object.assign(new Error("getaddrinfo EAI_AGAIN openrouter.ai"), {
+    code: "EAI_AGAIN",
+    hostname: "openrouter.ai",
+  });
+  assert.equal(
+    formatError(error),
+    "Could not look up openrouter.ai. You appear to be offline, or DNS is not working. " +
+      "Check your internet connection and try again.\n\n" +
+      "TypeError: fetch failed — Error: getaddrinfo EAI_AGAIN openrouter.ai"
+  );
+});
+
+test("explains unreachable networks without a hostname", () => {
+  const error = new TypeError("fetch failed");
+  error.cause = Object.assign(new Error("connect ENETUNREACH 1.2.3.4:443"), { code: "ENETUNREACH" });
+  assert.match(formatError(error), /^Could not reach the server\. You appear to be offline/);
+});
+
 // ── simple errors ────────────────────────────────────────────────────────────
 
 test("keeps plain messages intact", () => {
